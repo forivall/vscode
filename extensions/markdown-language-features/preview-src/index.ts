@@ -11,6 +11,13 @@ import { SettingsManager, getData } from './settings';
 import throttle = require('lodash.throttle');
 import morphdom from 'morphdom';
 
+declare global {
+	interface Window {
+		postCustomMessage: (body: object) => void;
+		getEditorLineNumberForPageOffset: (offset: number) => number | null;
+	}
+}
+
 let scrollDisabledCount = 0;
 
 const marker = new ActiveLineMarker();
@@ -35,6 +42,8 @@ const messaging = createPosterForVsCode(vscode, settings);
 
 window.cspAlerter.setPoster(messaging);
 window.styleLoadingMonitor.setPoster(messaging);
+window.postCustomMessage = (body) => messaging.postMessage('customMessage', body);
+window.getEditorLineNumberForPageOffset = (offset) => getEditorLineNumberForPageOffset(offset, documentVersion);
 
 
 function doAfterImagesLoaded(cb: () => void) {

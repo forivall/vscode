@@ -59,6 +59,11 @@ interface PreviewStyleLoadErrorMessage extends WebviewMessage {
 	};
 }
 
+interface CustomMessage extends WebviewMessage {
+	readonly type: 'customMessage';
+	readonly body: object;
+}
+
 export class PreviewDocumentVersion {
 
 	public readonly resource: vscode.Uri;
@@ -162,7 +167,7 @@ class MarkdownPreview extends Disposable implements WebviewResourceProvider {
 			}
 		}));
 
-		this._register(this._webviewPanel.webview.onDidReceiveMessage((e: CacheImageSizesMessage | RevealLineMessage | DidClickMessage | ClickLinkMessage | ShowPreviewSecuritySelectorMessage | PreviewStyleLoadErrorMessage) => {
+		this._register(this._webviewPanel.webview.onDidReceiveMessage((e: CacheImageSizesMessage | RevealLineMessage | DidClickMessage | ClickLinkMessage | ShowPreviewSecuritySelectorMessage | PreviewStyleLoadErrorMessage | CustomMessage) => {
 			if (e.source !== this._resource.toString()) {
 				return;
 			}
