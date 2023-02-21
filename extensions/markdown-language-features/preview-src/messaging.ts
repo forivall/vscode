@@ -24,3 +24,21 @@ export const createPosterForVsCode = (vscode: any, settingsManager: SettingsMana
 	};
 };
 
+export const createPosterForVsCodeExtension = (vscode: any, settingsManager: SettingsManager) => {
+	const currentScript = document.currentScript;
+	if (!currentScript) {
+		throw new Error('Poster must be created synchronously');
+	}
+	return new class implements MessagePoster {
+		postMessage(type: string, body: object): void {
+			vscode.postMessage({
+				type: 'extension',
+				typeForExtension: type,
+				scriptSource: (currentScript as HTMLScriptElement).src,
+				source: settingsManager.settings!.source,
+				body
+			});
+		}
+	};
+};
+

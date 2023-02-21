@@ -208,7 +208,7 @@ export class MdDocumentRenderer {
 
 	private _getScripts(resourceProvider: WebviewResourceProvider, nonce: string): string {
 		const out: string[] = [];
-		for (const resource of this._contributionProvider.contributions.previewScripts) {
+		for (const resources of this._contributionProvider.contributions.previewScripts.entries()) {
 			out.push(`<script async
 				src="${escapeAttribute(resourceProvider.asWebviewUri(resource))}"
 				nonce="${nonce}"

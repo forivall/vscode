@@ -5,7 +5,7 @@
 
 import { ActiveLineMarker } from './activeLineMarker';
 import { onceDocumentLoaded } from './events';
-import { createPosterForVsCode } from './messaging';
+import { createPosterForVsCode, createPosterForVsCodeExtension, MessagePoster } from './messaging';
 import { getEditorLineNumberForPageOffset, scrollToRevealSourceLine, getLineElementForFragment } from './scroll-sync';
 import { SettingsManager, getData } from './settings';
 import throttle = require('lodash.throttle');
@@ -13,7 +13,7 @@ import morphdom from 'morphdom';
 
 declare global {
 	interface Window {
-		postCustomMessage: (body: object) => void;
+		createPosterForVsCodeExtension: () => MessagePoster;
 		getEditorLineNumberForPageOffset: (offset: number) => number | null;
 	}
 }
@@ -42,7 +42,7 @@ const messaging = createPosterForVsCode(vscode, settings);
 
 window.cspAlerter.setPoster(messaging);
 window.styleLoadingMonitor.setPoster(messaging);
-window.postCustomMessage = (body) => messaging.postMessage('customMessage', body);
+window.createPosterForVsCodeExtension = () => createPosterForVsCodeExtension(vscode, settings);
 window.getEditorLineNumberForPageOffset = (offset) => getEditorLineNumberForPageOffset(offset, documentVersion);
 
 

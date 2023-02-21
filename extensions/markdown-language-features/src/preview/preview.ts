@@ -6,7 +6,7 @@
 import * as vscode from 'vscode';
 import * as uri from 'vscode-uri';
 import { ILogger } from '../logging';
-import { MarkdownContributionProvider } from '../markdownExtensions';
+import { MarkdownContributionProvider, MarkdownContributions } from '../markdownExtensions';
 import { Disposable } from '../util/dispose';
 import { isMarkdownFile } from '../util/file';
 import { MdLinkOpener } from '../util/openDocumentLink';
@@ -59,8 +59,10 @@ interface PreviewStyleLoadErrorMessage extends WebviewMessage {
 	};
 }
 
-interface CustomMessage extends WebviewMessage {
-	readonly type: 'customMessage';
+interface ExtensionMessage extends WebviewMessage {
+	readonly type: 'extension';
+	readonly typeForExtension: string;
+	readonly scriptSource: string;
 	readonly body: object;
 }
 
@@ -112,6 +114,8 @@ class MarkdownPreview extends Disposable implements WebviewResourceProvider {
 	public readonly onScroll = this._onScrollEmitter.event;
 
 	private readonly _disposeCts = this._register(new vscode.CancellationTokenSource());
+
+	private _extensionIdForScript: Map<string, string> | undefined;
 
 	constructor(
 		webview: vscode.WebviewPanel,
@@ -167,7 +171,7 @@ class MarkdownPreview extends Disposable implements WebviewResourceProvider {
 			}
 		}));
 
-		this._register(this._webviewPanel.webview.onDidReceiveMessage((e: CacheImageSizesMessage | RevealLineMessage | DidClickMessage | ClickLinkMessage | ShowPreviewSecuritySelectorMessage | PreviewStyleLoadErrorMessage | CustomMessage) => {
+		this._register(this._webviewPanel.webview.onDidReceiveMessage((e: CacheImageSizesMessage | RevealLineMessage | DidClickMessage | ClickLinkMessage | ShowPreviewSecuritySelectorMessage | PreviewStyleLoadErrorMessage | ExtensionMessage) => {
 			if (e.source !== this._resource.toString()) {
 				return;
 			}
@@ -197,7 +201,15 @@ class MarkdownPreview extends Disposable implements WebviewResourceProvider {
 					vscode.window.showWarningMessage(
 						vscode.l10n.t("Could not load 'markdown.styles': {0}", e.body.unloadedStyles.join(', ')));
 					break;
+
+				case 'extension':
+					this._onExtensionEvent(e.scriptSource, e.typeForExtension, e.body);
+					break;
 			}
+		}));
+
+		this._register(this._contributionProvider.onContributionsChanged(() => {
+			this._extensionIdForScript = undefined;
 		}));
 
 		this.refresh();
@@ -467,6 +479,23 @@ class MarkdownPreview extends Disposable implements WebviewResourceProvider {
 		}
 
 		return this._opener.openDocumentLink(href, this.resource);
+	}
+
+	private _getExtensionIdForScript() {
+		const m = new Map<string, string>();
+		for (const ext of vscode.extensions.all) {
+			for (const uri of MarkdownContributions.fromExtension(ext).previewScripts) {
+				m.set(this.asWebviewUri(uri).toString(), ext.id);
+			}
+		}
+		return m;
+	}
+
+	private _onExtensionEvent(scriptSource: string, type: string, body: object) {
+		const extensionId = (this._extensionIdForScript ??= this._getExtensionIdForScript()).get(scriptSource);
+		if (extensionId) {
+			vscode.extensions.getExtension(extensionId)?.exports.onMarkdownPreviewMessage(this.resource, { type, body });
+		}
 	}
 
 	//#region WebviewResourceProvider
