@@ -5571,6 +5571,41 @@
 					}
 				},
 				{
+					"name": "meta.import.jsdoc",
+					"begin": "(@)(import)(?!\\s*[:\\(])(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.definition.block.tag.jsdoc"
+						},
+						"2": {
+							"name": "keyword.control.import.jsdoc"
+						}
+					},
+					"end": "(?<!^import|[^\\._$[:alnum:]]import)(?=\\*/|;|$|^)",
+					"patterns": [
+						{
+							"include": "#string"
+						},
+						{
+							"begin": "(?<=^import|[^\\._$[:alnum:]]import)(?!\\s*[\"'])",
+							"end": "\\bfrom\\b",
+							"endCaptures": {
+								"0": {
+									"name": "keyword.control.from.js"
+								}
+							},
+							"patterns": [
+								{
+									"include": "#import-export-declaration"
+								}
+							]
+						},
+						{
+							"include": "#import-export-declaration"
+						}
+					]
+				},
+				{
 					"include": "#inline-tags"
 				},
 				{
