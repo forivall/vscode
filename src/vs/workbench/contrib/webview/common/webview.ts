@@ -59,6 +59,29 @@ export function asWebviewUri(resource: URI, remoteInfo?: WebviewRemoteInfo): URI
 	});
 }
 
+export function fromWebviewUri(resource: URI): URI | undefined {
+	if (resource.scheme !== Schemas.https || !resource.authority.endsWith(`.${webviewRootResourceAuthority}`)) {
+		return;
+	}
+
+	const firstAuthoritySegment = resource.authority.slice(0, resource.authority.length - (webviewRootResourceAuthority.length + 1));
+	let scheme = firstAuthoritySegment.split('+', 1)[0];
+	let authority: string | undefined = firstAuthoritySegment.slice(scheme.length + 1); // may be empty
+
+	if (scheme === Schemas.vscodeRemote) {
+		scheme = Schemas.file;
+		authority = undefined;
+	}
+
+	return URI.from({
+		scheme,
+		authority: authority ? decodeAuthority(authority) : authority,
+		path: resource.path,
+		fragment: resource.fragment,
+		query: resource.query,
+	});
+}
+
 function encodeAuthority(authority: string): string {
 	return authority.replace(/./g, char => {
 		const code = char.charCodeAt(0);
